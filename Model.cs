@@ -76,6 +76,13 @@ namespace TrafficSim
             }
         }
 
+        // Ухаалаг горимд ногоон гэрлийн хугацааг шууд тохируулахад ашиглана
+        public void SetRemaining(int remaining)
+        {
+            if (remaining < 1) throw new ArgumentException("Хугацаа 1-ээс бага байж болохгүй");
+            Remaining = remaining;
+        }
+
         public bool CanPass(int dir) { return dir == GreenDirection && Phase == LightPhase.Green; }
 
         public string ColorOf(int dir)

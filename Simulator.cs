@@ -11,6 +11,11 @@ namespace TrafficSim
         public int Seed { get; private set; }
         public int Step { get; private set; }
         public int PassPerStep = 1;
+
+        // Нэмэлт №1: Ухаалаг гэрлэн дохио
+        public bool SmartMode = false;
+        public int MinGreen = 5;
+        public int MaxGreen = 30;
         public double[] Prob = new double[Dirs];
         public TrafficLight Light;
 
@@ -83,7 +88,16 @@ namespace TrafficSim
             for (int d = 0; d < Dirs; d++)
                 if (_rnd.NextDouble() < Prob[d]) AddCar(d);
             // 2) Гэрлийн хугацааг 1-ээр хасна
+            LightPhase prevPhase = Light.Phase;
             Light.Tick();
+            // Ухаалаг горим: шинэ ногоон эхлэхэд дарааллын уртаар хугацааг тохируулна
+            if (SmartMode && prevPhase == LightPhase.Yellow && Light.Phase == LightPhase.Green)
+            {
+                int d = _queues[Light.GreenDirection].Count;
+                if (d < MinGreen) d = MinGreen;
+                if (d > MaxGreen) d = MaxGreen;
+                Light.SetRemaining(d);
+            }
             // 3) Ногоон чиглэлээс машин нэвтрүүлнэ
             PassCars();
             // 4) Статистик шинэчилнэ
@@ -121,6 +135,13 @@ namespace TrafficSim
         public double AvgWait(int dir)
         {
             return Passed[dir] == 0 ? 0.0 : (double)TotalWait[dir] / Passed[dir];
+        }
+
+        public int TotalPassed()
+        {
+            int s = 0;
+            for (int d = 0; d < Dirs; d++) s += Passed[d];
+            return s;
         }
 
         public double OverallAvgWait()

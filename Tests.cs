@@ -171,6 +171,22 @@ namespace TrafficSim
             all.Run(20);
             Check("S7 Магадлал 1 бол алхам бүр 4 машин ирнэ", all.Arrived[0] == 20 && all.Arrived[3] == 20);
             Check("S8 Буруу магадлал -> алдаа", Throws<ArgumentException>(() => all.SetProb(0, 1.5)));
+
+            // Ухаалаг гэрэл (нэмэлт №1)
+            Simulator longQ = new Simulator(1, 0.0, 5, 2);
+            longQ.SmartMode = true;
+            for (int i = 0; i < 20; i++) longQ.AddCar(1);
+            longQ.Run(7);
+            Check("S9 Ухаалаг: урт дараалалтай чиглэлд ногоон удаан (20 с)", longQ.Light.GreenDirection == 1 && longQ.Light.Phase == LightPhase.Green && longQ.Light.Remaining == 20);
+
+            Simulator emptyQ = new Simulator(1, 0.0, 9, 2);
+            emptyQ.SmartMode = true;
+            emptyQ.Run(11);
+            Check("S10 Ухаалаг: хоосон дараалалд ногоон хамгийн бага (5 с)", emptyQ.Light.GreenDirection == 1 && emptyQ.Light.Remaining == 5);
+
+            Simulator off = new Simulator(1, 0.0, 9, 2);
+            off.Run(11);
+            Check("S11 Ухаалаг унтраалттай үед хугацаа тогтмол (9 с)", off.Light.Remaining == 9);
         }
     }
 }

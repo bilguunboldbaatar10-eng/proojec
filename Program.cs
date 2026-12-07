@@ -24,6 +24,7 @@ namespace TrafficSim
             int g = a.Length > 4 ? int.Parse(a[4]) : 10;
             int y = a.Length > 5 ? int.Parse(a[5]) : 3;
             Simulator s = new Simulator(seed, p, g, y);
+            s.SmartMode = a.Length > 6 && a[6] == "1";
             s.Run(steps);
             PrintTable(s);
             PrintReport(s);
@@ -32,8 +33,9 @@ namespace TrafficSim
         private static void Interactive()
         {
             int seed = 42, green = 10, yellow = 3, total = 100, delay = 200;
+            bool smart = false;
             double[] p = { 0.3, 0.3, 0.3, 0.3 };
-            Simulator sim = Build(seed, p, green, yellow);
+            Simulator sim = Build(seed, p, green, yellow, smart);
 
             while (true)
             {
@@ -45,6 +47,7 @@ namespace TrafficSim
                 Console.WriteLine("4. Хурдан ажиллуулах (хүлээлтгүй, сүүлийн алхам хүртэл)");
                 Console.WriteLine("5. Машин гараар нэмэх");
                 Console.WriteLine("6. Төлөв ба тайлан харах");
+                Console.WriteLine("7. Тогтмол ба ухаалаг гэрлийг харьцуулах");
                 Console.WriteLine("0. Гарах");
                 Console.Write("Сонголт: ");
                 string c = Console.ReadLine();
@@ -57,9 +60,10 @@ namespace TrafficSim
                         p[d] = ReadDouble("Ирэх магадлал (" + Simulator.Names[d] + ", 0..1)", p[d]);
                     green = ReadInt("Ногоон гэрлийн хугацаа (с)", green, 1, 1000);
                     yellow = ReadInt("Шар гэрлийн хугацаа (с)", yellow, 1, 1000);
+                    smart = ReadInt("Ухаалаг гэрэл (0 = унтраах, 1 = асаах)", smart ? 1 : 0, 0, 1) == 1;
                     total = ReadInt("Нийт алхам", total, 1, 1000000);
                     delay = ReadInt("Алхам хоорондын хүлээлт (мс)", delay, 0, 5000);
-                    sim = Build(seed, p, green, yellow);
+                    sim = Build(seed, p, green, yellow, smart);
                     Console.WriteLine("Тохиргоо шинэчлэгдэж, симуляц эхнээс нь эхэллээ.");
                 }
                 else if (c.Trim() == "2") RunAnimated(sim, total, delay);
@@ -73,14 +77,31 @@ namespace TrafficSim
                     Console.WriteLine(n + " машин " + Simulator.Names[d] + " чиглэлд нэмэгдлээ.");
                 }
                 else if (c.Trim() == "6") { PrintTable(sim); PrintReport(sim); }
+                else if (c.Trim() == "7") Compare(seed, p, green, yellow, total);
             }
         }
 
-        private static Simulator Build(int seed, double[] p, int g, int y)
+        private static Simulator Build(int seed, double[] p, int g, int y, bool smart)
         {
             Simulator s = new Simulator(seed, p[0], g, y);
             for (int d = 0; d < 4; d++) s.SetProb(d, p[d]);
+            s.SmartMode = smart;
             return s;
+        }
+
+        // Ижил seed-ээр тогтмол ба ухаалаг гэрлийг харьцуулна
+        private static void Compare(int seed, double[] p, int g, int y, int total)
+        {
+            Simulator fixedSim = Build(seed, p, g, y, false);
+            Simulator smartSim = Build(seed, p, g, y, true);
+            fixedSim.Run(total);
+            smartSim.Run(total);
+            Console.WriteLine();
+            Console.WriteLine("=== Харьцуулалт (seed " + seed + ", " + total + " алхам) ===");
+            Console.WriteLine("Үзүүлэлт              | Тогтмол | Ухаалаг");
+            Console.WriteLine("Нэвтэрсэн машин       | " + fixedSim.TotalPassed().ToString().PadLeft(7) + " | " + smartSim.TotalPassed().ToString().PadLeft(7));
+            Console.WriteLine("Хүлээж буй машин      | " + fixedSim.TotalWaiting().ToString().PadLeft(7) + " | " + smartSim.TotalWaiting().ToString().PadLeft(7));
+            Console.WriteLine("Дундаж хүлээлт (с)    | " + fixedSim.OverallAvgWait().ToString("F2", CultureInfo.InvariantCulture).PadLeft(7) + " | " + smartSim.OverallAvgWait().ToString("F2", CultureInfo.InvariantCulture).PadLeft(7));
         }
 
         private static bool KeyPressed()
@@ -119,7 +140,7 @@ namespace TrafficSim
         {
             Console.WriteLine();
             Console.WriteLine("--- Алхам " + s.Step + " | Гэрэл: " + Simulator.Names[s.Light.GreenDirection]
-                + " " + s.Light.ColorOf(s.Light.GreenDirection) + " (" + s.Light.Remaining + " с) ---");
+                + " " + s.Light.ColorOf(s.Light.GreenDirection) + " (" + s.Light.Remaining + " с) | Горим: " + (s.SmartMode ? "ухаалаг" : "тогтмол") + " ---");
             Console.WriteLine("Чиглэл   | Гэрэл  | Хүлээж буй | Нэвтэрсэн | Ирсэн | Түгжрэл");
             for (int d = 0; d < 4; d++)
             {
